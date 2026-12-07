@@ -22,6 +22,7 @@ const conveyorDisplay = document.getElementById("conveyorDisplay");
 const draftDisplay = document.getElementById("draftDisplay");
 
 const startBtn = document.getElementById("startBtn");
+const pauseBtn = document.getElementById("pauseBtn");
 const restartBtn = document.getElementById("restartBtn");
 const leftBtn = document.getElementById("leftBtn");
 const rightBtn = document.getElementById("rightBtn");
@@ -165,6 +166,8 @@ function startLevel(index) {
 
     startBtn.textContent = "GAME IN PROGRESS";
     startBtn.disabled = true;
+    pauseBtn.textContent = "PAUSE";
+    pauseBtn.disabled = false;
 
     setMessage(
         level.name,
@@ -323,6 +326,11 @@ document.addEventListener("keydown", event => {
     if (event.code === "KeyR" && !event.repeat) {
         event.preventDefault();
         handleRestartAction();
+    }
+
+    if ((event.code === "KeyP" || event.code === "Escape") && !event.repeat) {
+        event.preventDefault();
+        togglePause();
     }
 });
 
@@ -528,6 +536,8 @@ function completeLevel() {
 
         startBtn.textContent = "NEXT LEVEL";
         startBtn.disabled = false;
+        pauseBtn.disabled = true;
+        pauseBtn.textContent = "PAUSE";
     } else {
         setMessage(
             "VICTORY!",
@@ -536,6 +546,8 @@ function completeLevel() {
 
         startBtn.textContent = "PLAY AGAIN";
         startBtn.disabled = false;
+        pauseBtn.disabled = true;
+        pauseBtn.textContent = "PAUSE";
     }
 }
 
@@ -555,6 +567,8 @@ function checkLose() {
 
         startBtn.textContent = "TRY AGAIN";
         startBtn.disabled = false;
+        pauseBtn.disabled = true;
+        pauseBtn.textContent = "PAUSE";
     }
 }
 
@@ -1065,6 +1079,19 @@ function render() {
     ctx.fillStyle = "#ffe2c4";
     ctx.font = "12px Arial";
     ctx.fillText("MECHANISM STABILITY", 25, 78);
+
+    if (status === "paused") {
+        ctx.fillStyle = "rgba(16, 13, 11, 0.72)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#ffad58";
+        ctx.font = "bold 40px Arial";
+        ctx.fillText("PAUSED", 418, 285);
+
+        ctx.fillStyle = "#e8d5c2";
+        ctx.font = "16px Arial";
+        ctx.fillText("Press P, Esc, or RESUME to continue", 362, 325);
+    }
 }
 
 // ==========================================
@@ -1130,6 +1157,24 @@ function handleRestartAction() {
         startLevel(levelIndex);
     }
 }
+
+function togglePause() {
+    if (status === "playing") {
+        status = "paused";
+        keyLeft = false;
+        keyRight = false;
+        holdLeft = false;
+        holdRight = false;
+        pauseBtn.textContent = "RESUME";
+        setMessage("GAME PAUSED", "Take a breather away from the hearth. Press P or RESUME to continue.");
+    } else if (status === "paused") {
+        status = "playing";
+        pauseBtn.textContent = "PAUSE";
+        setMessage(level.name, level.description);
+    }
+}
+
+pauseBtn.addEventListener("click", togglePause);
 
 startBtn.addEventListener("click", handleStartAction);
 

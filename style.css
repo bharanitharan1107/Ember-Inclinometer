@@ -194,7 +194,8 @@ button:disabled {
     min-width: 160px;
 }
 
-#restartBtn {
+#restartBtn,
+#pauseBtn {
     background: #493326;
     color: #ffe0c0;
     border: 1px solid #a36a43;
