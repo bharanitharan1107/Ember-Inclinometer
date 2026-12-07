@@ -82,6 +82,8 @@ let lastTime = 0;
 
 let keyLeft = false;
 let keyRight = false;
+let holdLeft = false;
+let holdRight = false;
 
 let drafts = [];
 let particles = [];
@@ -266,13 +268,21 @@ function changeTilt(amount) {
     updateHUD();
 }
 
-leftBtn.addEventListener("click", () => {
-    changeTilt(-2);
+leftBtn.addEventListener("pointerdown", () => {
+    holdLeft = true;
+    changeTilt(-1.5);
 });
+leftBtn.addEventListener("pointerup", () => { holdLeft = false; });
+leftBtn.addEventListener("pointerleave", () => { holdLeft = false; });
+leftBtn.addEventListener("pointercancel", () => { holdLeft = false; });
 
-rightBtn.addEventListener("click", () => {
-    changeTilt(2);
+rightBtn.addEventListener("pointerdown", () => {
+    holdRight = true;
+    changeTilt(1.5);
 });
+rightBtn.addEventListener("pointerup", () => { holdRight = false; });
+rightBtn.addEventListener("pointerleave", () => { holdRight = false; });
+rightBtn.addEventListener("pointercancel", () => { holdRight = false; });
 
 // Keyboard controls
 document.addEventListener("keydown", event => {
@@ -324,17 +334,19 @@ document.addEventListener("keyup", event => {
 window.addEventListener("blur", () => {
     keyLeft = false;
     keyRight = false;
+    holdLeft = false;
+    holdRight = false;
 });
 
 function updateKeyboard(deltaFactor = 1) {
     if (status !== "playing") return;
 
     const step = 0.14 * deltaFactor;
-    if (keyLeft) {
+    if (keyLeft || holdLeft) {
         tilt = clamp(tilt - step, -20, 20);
     }
 
-    if (keyRight) {
+    if (keyRight || holdRight) {
         tilt = clamp(tilt + step, -20, 20);
     }
 }
@@ -355,21 +367,37 @@ function updatePlumbBobs(deltaFactor = 1) {
     plumbAngle += plumbVelocity * deltaFactor;
 }
 
-// Mouse controls: click the left or right inclinometer node
-canvas.addEventListener("click", event => {
+// Pointer controls: press left or right side of canvas to tilt
+canvas.addEventListener("pointerdown", event => {
     if (status !== "playing") return;
 
     const rect = canvas.getBoundingClientRect();
-
     const x =
         (event.clientX - rect.left) *
         (canvas.width / rect.width);
 
     if (x < 500) {
-        changeTilt(-2);
+        holdLeft = true;
+        changeTilt(-1.5);
     } else {
-        changeTilt(2);
+        holdRight = true;
+        changeTilt(1.5);
     }
+});
+
+canvas.addEventListener("pointerup", () => {
+    holdLeft = false;
+    holdRight = false;
+});
+
+canvas.addEventListener("pointerleave", () => {
+    holdLeft = false;
+    holdRight = false;
+});
+
+canvas.addEventListener("pointercancel", () => {
+    holdLeft = false;
+    holdRight = false;
 });
 
 // ==========================================
