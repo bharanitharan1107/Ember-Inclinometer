@@ -806,7 +806,31 @@ function drawInclinometer() {
 // ==========================================
 
 function drawLoad() {
+    // Switchback station progress markers
+    for (let i = 0; i < Math.min(5, level.target); i++) {
+        const station = getLoadCoordinates(i);
+        ctx.fillStyle = i < (gradedLoads % 5) ? "#62bb69" : "#4d382b";
+        ctx.beginPath();
+        ctx.arc(station.x, station.y + 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
     const { x, y } = getLoadCoordinates(gradedLoads);
+    const isBalanced = Math.abs(tilt) <= level.maxTilt;
+    const isThreatened = drafts.some(draft => {
+        const dx = draft.x - x;
+        const dy = draft.y - (y - 10);
+        return Math.sqrt(dx * dx + dy * dy) < draft.radius + 22;
+    });
+
+    // Readiness aura around active load
+    ctx.strokeStyle = isThreatened
+        ? "rgba(255, 90, 69, 0.8)"
+        : isBalanced
+            ? "rgba(98, 187, 105, 0.65)"
+            : "rgba(255, 173, 88, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 27, y - 32, 54, 45);
 
     // Load crate
     ctx.fillStyle = "#a66b39";
@@ -827,8 +851,8 @@ function drawLoad() {
     ctx.stroke();
 
     ctx.fillStyle = "#ffe0ae";
-    ctx.font = "12px Arial";
-    ctx.fillText("LOAD", x - 15, y - 36);
+    ctx.font = "bold 12px Arial";
+    ctx.fillText(`LOAD ${gradedLoads + 1}`, x - 24, y - 38);
 }
 
 // ==========================================
