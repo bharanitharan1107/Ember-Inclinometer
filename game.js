@@ -164,6 +164,7 @@ function startLevel(index) {
     shakeIntensity = 0;
 
     startBtn.textContent = "GAME IN PROGRESS";
+    startBtn.disabled = true;
 
     setMessage(
         level.name,
@@ -312,6 +313,16 @@ document.addEventListener("keydown", event => {
     if (event.code === "Space") {
         event.preventDefault();
         activateMechanism();
+    }
+
+    if (event.code === "Enter" && !event.repeat) {
+        event.preventDefault();
+        handleStartAction();
+    }
+
+    if (event.code === "KeyR" && !event.repeat) {
+        event.preventDefault();
+        handleRestartAction();
     }
 });
 
@@ -516,6 +527,7 @@ function completeLevel() {
         );
 
         startBtn.textContent = "NEXT LEVEL";
+        startBtn.disabled = false;
     } else {
         setMessage(
             "VICTORY!",
@@ -523,6 +535,7 @@ function completeLevel() {
         );
 
         startBtn.textContent = "PLAY AGAIN";
+        startBtn.disabled = false;
     }
 }
 
@@ -541,6 +554,7 @@ function checkLose() {
         );
 
         startBtn.textContent = "TRY AGAIN";
+        startBtn.disabled = false;
     }
 }
 
@@ -1084,7 +1098,7 @@ function gameLoop(timestamp) {
 // START AND RESTART
 // ==========================================
 
-startBtn.addEventListener("click", () => {
+function handleStartAction() {
     if (status === "ready") {
         score = 0;
         startLevel(0);
@@ -1105,9 +1119,9 @@ startBtn.addEventListener("click", () => {
     if (status === "lost") {
         startLevel(levelIndex);
     }
-});
+}
 
-restartBtn.addEventListener("click", () => {
+function handleRestartAction() {
     if (status === "ready") {
         score = 0;
         startLevel(0);
@@ -1115,7 +1129,11 @@ restartBtn.addEventListener("click", () => {
         score = Math.max(0, score);
         startLevel(levelIndex);
     }
-});
+}
+
+startBtn.addEventListener("click", handleStartAction);
+
+restartBtn.addEventListener("click", handleRestartAction);
 
 // ==========================================
 // INITIAL SCREEN

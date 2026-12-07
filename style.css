@@ -154,6 +154,13 @@ button:active {
     transform: scale(0.97);
 }
 
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+
 .control-buttons button {
     background: #8e4a25;
     color: white;
