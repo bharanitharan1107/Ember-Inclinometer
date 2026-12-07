@@ -1,0 +1,906 @@
+
+"use strict";
+
+// ==========================================
+// G1443 - EMBER INCLINOMETER
+// Three-Level Adventure Game
+// ==========================================
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// HUD elements
+const levelDisplay = document.getElementById("levelDisplay");
+const stabilityDisplay = document.getElementById("stabilityDisplay");
+const loadDisplay = document.getElementById("loadDisplay");
+const activationDisplay = document.getElementById("activationDisplay");
+const scoreDisplay = document.getElementById("scoreDisplay");
+
+const gameTitle = document.getElementById("gameTitle");
+const message = document.getElementById("message");
+const conveyorDisplay = document.getElementById("conveyorDisplay");
+const draftDisplay = document.getElementById("draftDisplay");
+
+const startBtn = document.getElementById("startBtn");
+const restartBtn = document.getElementById("restartBtn");
+const leftBtn = document.getElementById("leftBtn");
+const rightBtn = document.getElementById("rightBtn");
+const activateBtn = document.getElementById("activateBtn");
+
+// ==========================================
+// LEVEL CONFIGURATION
+// ==========================================
+
+const levels = [
+    {
+        name: "Blacksmith Training Room",
+        target: 5,
+        difficulty: 1,
+        maxTilt: 13,
+        draftCount: 0,
+        draftSpeed: 0,
+        description: "Learn to balance the two-node inclinometer."
+    },
+    {
+        name: "Bellows Chamber",
+        target: 7,
+        difficulty: 2,
+        maxTilt: 10,
+        draftCount: 2,
+        draftSpeed: 1.5,
+        description: "Watch the moving charcoal drafts and reversing conveyors."
+    },
+    {
+        name: "Inferno Switchbacks",
+        target: 10,
+        difficulty: 3,
+        maxTilt: 8,
+        draftCount: 3,
+        draftSpeed: 2.5,
+        description: "Survive the extreme forge and grade every load."
+    }
+];
+
+// ==========================================
+// GAME STATE
+// ==========================================
+
+let levelIndex = 0;
+let stability = 100;
+let gradedLoads = 0;
+let activationCount = 0;
+let score = 0;
+
+let tilt = 0;
+let status = "ready";
+
+let conveyorDirection = 1;
+let animationTime = 0;
+let lastTime = 0;
+
+let keyLeft = false;
+let keyRight = false;
+
+let drafts = [];
+let particles = [];
+
+let loadX = 0;
+let loadY = 0;
+
+let level = levels[levelIndex];
+
+// ==========================================
+// UTILITIES
+// ==========================================
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
+
+function setMessage(title, text) {
+    gameTitle.textContent = title;
+    message.textContent = text;
+}
+
+function currentTarget() {
+    return levels[levelIndex].target;
+}
+
+// ==========================================
+// LEVEL INITIALIZATION
+// ==========================================
+
+function createDrafts() {
+    drafts = [];
+
+    for (let i = 0; i < level.draftCount; i++) {
+        drafts.push({
+            x: random(180, 820),
+            y: random(240, 440),
+            radius: random(22, 34),
+            speed: level.draftSpeed * (i % 2 === 0 ? 1 : -1),
+            phase: random(0, Math.PI * 2)
+        });
+    }
+}
+
+function startLevel(index) {
+    levelIndex = index;
+    level = levels[levelIndex];
+
+    stability = 100;
+    gradedLoads = 0;
+    activationCount = 0;
+    tilt = 0;
+    conveyorDirection = 1;
+    loadX = 0;
+
+    status = "playing";
+
+    createDrafts();
+    particles = [];
+
+    startBtn.textContent = "GAME IN PROGRESS";
+
+    setMessage(
+        level.name,
+        level.description
+    );
+
+    updateHUD();
+}
+
+// ==========================================
+// HUD
+// ==========================================
+
+function updateHUD() {
+    levelDisplay.textContent = `${levelIndex + 1} / 3`;
+
+    stabilityDisplay.textContent =
+        Math.round(stability) + "%";
+
+    loadDisplay.textContent =
+        `${gradedLoads} / ${currentTarget()}`;
+
+    activationDisplay.textContent = activationCount;
+
+    scoreDisplay.textContent = score;
+
+    conveyorDisplay.textContent =
+        conveyorDirection === 1
+            ? "Conveyor: Normal Direction"
+            : "Conveyor: REVERSED";
+
+    draftDisplay.textContent =
+        level.draftCount === 0
+            ? "Charcoal Draft: Inactive"
+            : `Charcoal Drafts: ${level.draftCount} Active`;
+}
+
+// ==========================================
+// PARTICLE EFFECTS
+// ==========================================
+
+function createSparks(x, y, count = 12) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x,
+            y,
+            vx: random(-3, 3),
+            vy: random(-4, 1),
+            life: random(20, 45),
+            size: random(2, 5)
+        });
+    }
+}
+
+function updateParticles() {
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.life--;
+    });
+
+    particles = particles.filter(p => p.life > 0);
+}
+
+// ==========================================
+// INCLINOMETER CONTROLS
+// ==========================================
+
+function changeTilt(amount) {
+    if (status !== "playing") return;
+
+    tilt = clamp(tilt + amount, -20, 20);
+    updateHUD();
+}
+
+leftBtn.addEventListener("click", () => {
+    changeTilt(-2);
+});
+
+rightBtn.addEventListener("click", () => {
+    changeTilt(2);
+});
+
+// Keyboard controls
+document.addEventListener("keydown", event => {
+    if (
+        event.code === "ArrowLeft" ||
+        event.code === "ArrowRight"
+    ) {
+        event.preventDefault();
+    }
+
+    if (event.repeat && event.code === "Space") return;
+
+    if (
+        event.code === "ArrowLeft" ||
+        event.code === "KeyA"
+    ) {
+        keyLeft = true;
+    }
+
+    if (
+        event.code === "ArrowRight" ||
+        event.code === "KeyD"
+    ) {
+        keyRight = true;
+    }
+
+    if (event.code === "Space") {
+        event.preventDefault();
+        activateMechanism();
+    }
+});
+
+document.addEventListener("keyup", event => {
+    if (
+        event.code === "ArrowLeft" ||
+        event.code === "KeyA"
+    ) {
+        keyLeft = false;
+    }
+
+    if (
+        event.code === "ArrowRight" ||
+        event.code === "KeyD"
+    ) {
+        keyRight = false;
+    }
+});
+
+window.addEventListener("blur", () => {
+    keyLeft = false;
+    keyRight = false;
+});
+
+function updateKeyboard() {
+    if (status !== "playing") return;
+
+    if (keyLeft) {
+        tilt = clamp(tilt - 0.12, -20, 20);
+    }
+
+    if (keyRight) {
+        tilt = clamp(tilt + 0.12, -20, 20);
+    }
+}
+
+// Mouse controls: click the left or right inclinometer node
+canvas.addEventListener("click", event => {
+    if (status !== "playing") return;
+
+    const rect = canvas.getBoundingClientRect();
+
+    const x =
+        (event.clientX - rect.left) *
+        (canvas.width / rect.width);
+
+    if (x < 500) {
+        changeTilt(-2);
+    } else {
+        changeTilt(2);
+    }
+});
+
+// ==========================================
+// LOAD GRADING MECHANISM
+// ==========================================
+
+function activateMechanism() {
+    if (status !== "playing") return;
+
+    activationCount++;
+
+    const balanceError = Math.abs(tilt);
+    const safeBalance = balanceError <= level.maxTilt;
+
+    if (!safeBalance) {
+        stability -= 15 + level.difficulty * 3;
+
+        createSparks(500, 350, 18);
+
+        setMessage(
+            "LOAD TIPPING!",
+            "The inclinometer is unbalanced. Correct the plumb-bobs before activating again."
+        );
+
+        checkLose();
+        updateHUD();
+        return;
+    }
+
+    // Moving charcoal draft collision check
+    const loadPosition = 260 + (gradedLoads * 65) % 500;
+
+    const draftHit = drafts.some(draft => {
+        const dx = draft.x - loadPosition;
+        const dy = draft.y - 390;
+
+        return Math.sqrt(dx * dx + dy * dy) <
+            draft.radius + 20;
+    });
+
+    if (draftHit) {
+        stability -= 20;
+
+        createSparks(loadPosition, 390, 20);
+
+        setMessage(
+            "CHARCOAL DRAFT!",
+            "A dying charcoal draft struck the load. Wait for a safe opening."
+        );
+
+        checkLose();
+        updateHUD();
+        return;
+    }
+
+    // Successful grading
+    gradedLoads++;
+    stability = Math.min(100, stability + 3);
+
+    score += 100 * level.difficulty;
+
+    loadX = loadPosition;
+
+    createSparks(500, 390, 15);
+
+    // Every third activation reverses conveyors
+    if (activationCount % 3 === 0) {
+        conveyorDirection *= -1;
+
+        setMessage(
+            "CONVEYOR REVERSAL!",
+            "Every third activation reverses the adjacent conveyor directions!"
+        );
+    } else {
+        setMessage(
+            "LOAD GRADED!",
+            "Excellent balance! The load passed the switchback safely."
+        );
+    }
+
+    tilt *= 0.35;
+
+    // Level completion
+    if (gradedLoads >= currentTarget()) {
+        completeLevel();
+    }
+
+    updateHUD();
+}
+
+activateBtn.addEventListener("click", activateMechanism);
+
+// ==========================================
+// LEVEL COMPLETION
+// ==========================================
+
+function completeLevel() {
+    status = "won";
+
+    if (levelIndex < levels.length - 1) {
+        setMessage(
+            "LEVEL COMPLETED!",
+            `${level.name} cleared! Press the button to enter the next forge.`
+        );
+
+        startBtn.textContent = "NEXT LEVEL";
+    } else {
+        setMessage(
+            "VICTORY!",
+            `All three levels completed! Final score: ${score}. You mastered the Ember Inclinometer!`
+        );
+
+        startBtn.textContent = "PLAY AGAIN";
+    }
+}
+
+// ==========================================
+// LOSE CONDITION
+// ==========================================
+
+function checkLose() {
+    if (stability <= 0) {
+        stability = 0;
+        status = "lost";
+
+        setMessage(
+            "MISSION FAILED!",
+            "The load tipped and the forge mechanism lost stability. Restart to try again."
+        );
+
+        startBtn.textContent = "TRY AGAIN";
+    }
+}
+
+// ==========================================
+// DRAFT MOVEMENT
+// ==========================================
+
+function updateDrafts() {
+    if (status !== "playing") return;
+
+    drafts.forEach(draft => {
+        draft.x += draft.speed;
+
+        draft.y += Math.sin(
+            animationTime * 0.002 + draft.phase
+        ) * 0.6;
+
+        if (draft.x > 900 || draft.x < 100) {
+            draft.speed *= -1;
+        }
+    });
+}
+
+// ==========================================
+// BACKGROUND DRAWING
+// ==========================================
+
+function drawBackground() {
+    const gradient = ctx.createLinearGradient(
+        0, 0, 0, 600
+    );
+
+    gradient.addColorStop(0, "#211713");
+    gradient.addColorStop(0.6, "#39231a");
+    gradient.addColorStop(1, "#120d0a");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 1000, 600);
+
+    // Forge walls
+    ctx.fillStyle = "#302019";
+
+    for (let x = 0; x < 1000; x += 100) {
+        ctx.fillRect(x, 0, 3, 600);
+    }
+
+    // Furnace glow
+    const glow = ctx.createRadialGradient(
+        500, 440, 20,
+        500, 440, 330
+    );
+
+    glow.addColorStop(0, "rgba(255,105,20,0.28)");
+    glow.addColorStop(1, "rgba(255,80,0,0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 150, 1000, 450);
+
+    // Ceiling beams
+    ctx.fillStyle = "#70452c";
+    ctx.fillRect(0, 60, 1000, 18);
+
+    ctx.fillStyle = "#50301f";
+
+    for (let x = 80; x < 1000; x += 220) {
+        ctx.fillRect(x, 0, 15, 80);
+    }
+
+    // Furnace
+    ctx.fillStyle = "#24120d";
+    ctx.fillRect(35, 325, 125, 190);
+
+    ctx.fillStyle = "#a94316";
+    ctx.fillRect(55, 365, 85, 110);
+
+    ctx.fillStyle = "#ff7a19";
+    ctx.fillRect(75, 395, 45, 65);
+
+    // Furnace label
+    ctx.fillStyle = "#f8b16a";
+    ctx.font = "bold 13px Arial";
+    ctx.fillText("CINDER HEARTH", 35, 300);
+}
+
+// ==========================================
+// SWITCHBACK CONVEYORS
+// ==========================================
+
+function drawConveyors() {
+    const belts = [
+        { x: 160, y: 445, w: 280 },
+        { x: 560, y: 445, w: 280 }
+    ];
+
+    belts.forEach(belt => {
+        ctx.fillStyle = "#40352d";
+        ctx.fillRect(belt.x, belt.y, belt.w, 24);
+
+        ctx.fillStyle = "#b26b36";
+        ctx.fillRect(belt.x, belt.y + 3, belt.w, 4);
+
+        ctx.fillStyle = "#211a15";
+
+        for (let x = belt.x + 10; x < belt.x + belt.w; x += 35) {
+            ctx.beginPath();
+            ctx.arc(x, belt.y + 12, 7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.fillStyle = "#ffc078";
+        ctx.font = "bold 17px Arial";
+
+        const arrow = conveyorDirection === 1 ? "▶" : "◀";
+
+        ctx.fillText(arrow, belt.x + 120, belt.y + 19);
+    });
+
+    // Switchback ramp
+    ctx.strokeStyle = "#bd7745";
+    ctx.lineWidth = 12;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(180, 420);
+    ctx.lineTo(350, 365);
+    ctx.lineTo(500, 420);
+    ctx.lineTo(650, 365);
+    ctx.lineTo(820, 420);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#f0a05a";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(180, 420);
+    ctx.lineTo(350, 365);
+    ctx.lineTo(500, 420);
+    ctx.lineTo(650, 365);
+    ctx.lineTo(820, 420);
+    ctx.stroke();
+}
+
+// ==========================================
+// INCLINOMETER DRAWING
+// ==========================================
+
+function drawInclinometer() {
+    const centerX = 500;
+    const centerY = 260;
+
+    // Mechanical frame
+    ctx.fillStyle = "#4d382b";
+    ctx.fillRect(420, 175, 160, 20);
+
+    ctx.fillStyle = "#b87945";
+    ctx.fillRect(435, 180, 130, 5);
+
+    // Two nodes
+    const nodePositions = [390, 610];
+
+    nodePositions.forEach((x, index) => {
+        ctx.fillStyle = "#8a522f";
+        ctx.beginPath();
+        ctx.arc(x, 270, 23, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffc078";
+        ctx.beginPath();
+        ctx.arc(x, 270, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f7d3a7";
+        ctx.font = "bold 13px Arial";
+        ctx.fillText(
+            index === 0 ? "NODE 1" : "NODE 2",
+            x - 28,
+            225
+        );
+    });
+
+    // Balance beam
+    ctx.save();
+
+    ctx.translate(centerX, centerY);
+    ctx.rotate(tilt * Math.PI / 180);
+
+    ctx.fillStyle = "#bd8a56";
+    ctx.fillRect(-145, -8, 290, 16);
+
+    ctx.fillStyle = "#ffe0a6";
+    ctx.fillRect(-135, -5, 270, 4);
+
+    // Plumb-bobs
+    [-105, 105].forEach(x => {
+        ctx.strokeStyle = "#d9c3a4";
+        ctx.lineWidth = 3;
+
+        ctx.beginPath();
+        ctx.moveTo(x, 8);
+        ctx.lineTo(x, 75);
+        ctx.stroke();
+
+        ctx.fillStyle = "#e9a04f";
+        ctx.beginPath();
+        ctx.arc(x, 78, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff0c2";
+        ctx.beginPath();
+        ctx.arc(x - 3, 74, 3, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.restore();
+
+    // Center pivot
+    ctx.fillStyle = "#e9a04f";
+    ctx.beginPath();
+    ctx.moveTo(500, 260);
+    ctx.lineTo(465, 315);
+    ctx.lineTo(535, 315);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tilt indicator
+    ctx.fillStyle = "#ffe2b6";
+    ctx.font = "bold 18px Arial";
+    ctx.fillText(
+        "ANGLE: " + tilt.toFixed(1) + "°",
+        425,
+        145
+    );
+
+    ctx.fillStyle = "#9d754e";
+    ctx.font = "13px Arial";
+    ctx.fillText(
+        "BALANCE BOTH PLUMB-BOBS",
+        400,
+        335
+    );
+}
+
+// ==========================================
+// LOAD DRAWING
+// ==========================================
+
+function drawLoad() {
+    const x = 245 + (gradedLoads % 5) * 95;
+    const y = 380 - (gradedLoads % 2) * 20;
+
+    // Load crate
+    ctx.fillStyle = "#a66b39";
+    ctx.fillRect(x - 22, y - 27, 44, 35);
+
+    ctx.strokeStyle = "#f0bd78";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x - 22, y - 27, 44, 35);
+
+    ctx.strokeStyle = "#5d361f";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(x - 20, y - 20);
+    ctx.lineTo(x + 20, y - 2);
+    ctx.moveTo(x + 20, y - 20);
+    ctx.lineTo(x - 20, y - 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffe0ae";
+    ctx.font = "12px Arial";
+    ctx.fillText("LOAD", x - 15, y - 36);
+}
+
+// ==========================================
+// CHARCOAL DRAFT DRAWING
+// ==========================================
+
+function drawDrafts() {
+    drafts.forEach(draft => {
+        const pulse = Math.sin(animationTime * 0.005) * 5;
+
+        ctx.fillStyle = "rgba(90, 70, 60, 0.22)";
+
+        ctx.beginPath();
+        ctx.arc(
+            draft.x,
+            draft.y,
+            draft.radius + 12 + pulse,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(65, 55, 50, 0.55)";
+
+        ctx.beginPath();
+        ctx.arc(
+            draft.x,
+            draft.y,
+            draft.radius + pulse,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "#ff6b24";
+
+        ctx.beginPath();
+        ctx.arc(
+            draft.x - 5,
+            draft.y + 4,
+            5,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "#ffc078";
+        ctx.font = "bold 11px Arial";
+        ctx.fillText("DRAFT", draft.x - 20, draft.y - 35);
+    });
+}
+
+// ==========================================
+// SPARK DRAWING
+// ==========================================
+
+function drawParticles() {
+    particles.forEach(p => {
+        ctx.globalAlpha = Math.min(1, p.life / 30);
+        ctx.fillStyle = "#ff9d38";
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.globalAlpha = 1;
+}
+
+// ==========================================
+// MAIN RENDER
+// ==========================================
+
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawBackground();
+    drawConveyors();
+    drawInclinometer();
+    drawLoad();
+    drawDrafts();
+    drawParticles();
+
+    // Current level label
+    ctx.fillStyle = "#ffbf7d";
+    ctx.font = "bold 16px Arial";
+    ctx.fillText(
+        "FORGE: " + level.name,
+        25,
+        35
+    );
+
+    // Stability bar
+    ctx.fillStyle = "#4b3327";
+    ctx.fillRect(25, 50, 190, 12);
+
+    ctx.fillStyle =
+        stability > 50 ? "#62bb69" :
+        stability > 25 ? "#e9a13e" :
+        "#df4b38";
+
+    ctx.fillRect(
+        25,
+        50,
+        190 * stability / 100,
+        12
+    );
+
+    ctx.fillStyle = "#ffe2c4";
+    ctx.font = "12px Arial";
+    ctx.fillText("MECHANISM STABILITY", 25, 78);
+}
+
+// ==========================================
+// GAME LOOP
+// ==========================================
+
+function gameLoop(timestamp) {
+    const delta = lastTime
+        ? Math.min(timestamp - lastTime, 40)
+        : 16;
+
+    lastTime = timestamp;
+
+    if (status === "playing") {
+        animationTime += delta;
+
+        updateKeyboard();
+        updateDrafts();
+        updateParticles();
+    }
+
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// ==========================================
+// START AND RESTART
+// ==========================================
+
+startBtn.addEventListener("click", () => {
+    if (status === "ready") {
+        score = 0;
+        startLevel(0);
+        return;
+    }
+
+    if (status === "won") {
+        if (levelIndex < levels.length - 1) {
+            startLevel(levelIndex + 1);
+        } else {
+            score = 0;
+            startLevel(0);
+        }
+
+        return;
+    }
+
+    if (status === "lost") {
+        startLevel(levelIndex);
+    }
+});
+
+restartBtn.addEventListener("click", () => {
+    if (status === "ready") {
+        score = 0;
+        startLevel(0);
+    } else {
+        score = Math.max(0, score);
+        startLevel(levelIndex);
+    }
+});
+
+// ==========================================
+// INITIAL SCREEN
+// ==========================================
+
+function initializeGame() {
+    level = levels[0];
+
+    updateHUD();
+
+    setMessage(
+        "THE BLACKSMITH'S CHALLENGE",
+        "Press START GAME to enter the cinder-hearth forge."
+    );
+
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+initializeGame();

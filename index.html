@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#17110e">
+    <title>G1443 - Ember Inclinometer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main class="game-container">
+
+    <header class="game-header">
+        <p class="game-code">G1443 | ADVENTURE | MEDIUM</p>
+        <h1>EMBER INCLINOMETER</h1>
+        <p class="subtitle">
+            Balance the plumb-bobs. Grade the switchbacks. Protect the loads.
+        </p>
+    </header>
+
+    <section class="hud">
+        <div class="hud-item">
+            <span>LEVEL</span>
+            <strong id="levelDisplay">1 / 3</strong>
+        </div>
+        <div class="hud-item">
+            <span>STABILITY</span>
+            <strong id="stabilityDisplay">100%</strong>
+        </div>
+        <div class="hud-item">
+            <span>LOADS GRADED</span>
+            <strong id="loadDisplay">0 / 5</strong>
+        </div>
+        <div class="hud-item">
+            <span>ACTIVATIONS</span>
+            <strong id="activationDisplay">0</strong>
+        </div>
+        <div class="hud-item">
+            <span>SCORE</span>
+            <strong id="scoreDisplay">0</strong>
+        </div>
+    </section>
+
+    <section class="game-panel">
+
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="1000" height="600">
+                Your browser does not support HTML5 Canvas.
+            </canvas>
+        </div>
+
+        <div class="game-message">
+            <h2 id="gameTitle">THE BLACKSMITH'S CHALLENGE</h2>
+            <p id="message">
+                Balance the plumb-bobs and safely grade the loads.
+            </p>
+        </div>
+
+    </section>
+
+    <section class="mechanism-panel">
+        <h2>INCLINOMETER CONTROLS</h2>
+
+        <div class="control-buttons">
+            <button id="leftBtn" type="button">◀ TILT LEFT</button>
+            <button id="activateBtn" type="button">
+                ACTIVATE MECHANISM
+            </button>
+            <button id="rightBtn" type="button">TILT RIGHT ▶</button>
+        </div>
+
+        <p id="conveyorDisplay">Conveyor: Normal Direction</p>
+        <p id="draftDisplay">Charcoal Draft: Inactive</p>
+    </section>
+
+    <section class="action-buttons">
+        <button id="startBtn" type="button">START GAME</button>
+        <button id="restartBtn" type="button">RESTART LEVEL</button>
+    </section>
+
+    
+      
+<section class="instructions">
+    <h2>HOW TO PLAY</h2>
+
+    <p>
+        Welcome to Ember Inclinometer! Balance the cinder-hearth
+        mechanism carefully and transport loads safely across
+        dangerous switchbacks.
+    </p>
+
+    <h3>CONTROLS</h3>
+    <ul>
+        <li><strong>A / Left Arrow:</strong> Tilt the inclinometer left.</li>
+        <li><strong>D / Right Arrow:</strong> Tilt the inclinometer right.</li>
+        <li><strong>Spacebar:</strong> Activate the mechanism.</li>
+        <li><strong>Mouse:</strong> Click the left or right side of the game area to adjust the tilt.</li>
+        <li><strong>On-screen buttons:</strong> Use the control buttons to play.</li>
+    </ul>
+
+    <h3>GAME RULES</h3>
+    <ul>
+        <li>Balance the inclinometer before activating the mechanism.</li>
+        <li>Grade loads safely without allowing them to tip.</li>
+        <li>Every third activation reverses adjacent conveyor directions.</li>
+        <li>Watch out for moving charcoal drafts in higher levels.</li>
+        <li>Maintain your stability to avoid losing the game.</li>
+        <li>Complete all three levels to achieve victory.</li>
+    </ul>
+
+    <h3>LEVEL CHALLENGES</h3>
+    <ul>
+        <li><strong>Level 1:</strong> Learn the basic balancing mechanism.</li>
+        <li><strong>Level 2:</strong> Avoid moving charcoal drafts and conveyor reversals.</li>
+        <li><strong>Level 3:</strong> Face faster hazards and more difficult balancing challenges.</li>
+    </ul>
+
+    <p><strong>TIP:</strong> Make small adjustments and check your stability before every activation!</p>
+</section>
+
+    <footer>
+        <p>G1443 EMBER INCLINOMETER | HTML5 CANVAS & JAVASCRIPT</p>
+    </footer>
+
+</main>
+
+<script src="game.js"></script>
+</body>
+</html>
