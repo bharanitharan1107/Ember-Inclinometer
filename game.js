@@ -680,20 +680,52 @@ function drawInclinometer() {
     ctx.closePath();
     ctx.fill();
 
+    // Tilt safe-zone arc gauge
+    const gaugeY = 230;
+    const gaugeRadius = 72;
+    const maxSpan = 20 * (Math.PI / 180);
+    const safeSpan = level.maxTilt * (Math.PI / 180);
+
+    // Outer track (-20° to +20° centered at top -PI/2)
+    ctx.strokeStyle = "#4b3327";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(centerX, gaugeY, gaugeRadius, -Math.PI / 2 - maxSpan * 1.4, -Math.PI / 2 + maxSpan * 1.4);
+    ctx.stroke();
+
+    // Safe zone green arc
+    ctx.strokeStyle = "#62bb69";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(centerX, gaugeY, gaugeRadius, -Math.PI / 2 - safeSpan * 1.4, -Math.PI / 2 + safeSpan * 1.4);
+    ctx.stroke();
+
+    // Needle dot on arc
+    const needleAngle = -Math.PI / 2 + (tilt * Math.PI / 180) * 1.4;
+    const needleX = centerX + Math.cos(needleAngle) * gaugeRadius;
+    const needleY = gaugeY + Math.sin(needleAngle) * gaugeRadius;
+    const isSafe = Math.abs(tilt) <= level.maxTilt;
+
+    ctx.fillStyle = isSafe ? "#90e896" : "#ff5a45";
+    ctx.beginPath();
+    ctx.arc(needleX, needleY, 6, 0, Math.PI * 2);
+    ctx.fill();
+
     // Tilt indicator
-    ctx.fillStyle = "#ffe2b6";
+    ctx.fillStyle = isSafe ? "#ffe2b6" : "#ff8570";
     ctx.font = "bold 18px Arial";
     ctx.fillText(
-        "ANGLE: " + tilt.toFixed(1) + "°",
-        425,
-        145
+        `ANGLE: ${tilt.toFixed(1)}° (SAFE ±${level.maxTilt}°)`,
+        385,
+        142
     );
 
     ctx.fillStyle = "#9d754e";
     ctx.font = "13px Arial";
     ctx.fillText(
         "BALANCE BOTH PLUMB-BOBS",
-        400,
+        412,
         335
     );
 }
