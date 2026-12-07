@@ -523,12 +523,13 @@ function drawBackground() {
     }
 
     // Furnace glow
+    const glowPulse = 0.25 + Math.sin(animationTime * 0.004) * 0.05;
     const glow = ctx.createRadialGradient(
         500, 440, 20,
-        500, 440, 330
+        500, 440, 340
     );
 
-    glow.addColorStop(0, "rgba(255,105,20,0.28)");
+    glow.addColorStop(0, `rgba(255,105,20,${glowPulse.toFixed(3)})`);
     glow.addColorStop(1, "rgba(255,80,0,0)");
 
     ctx.fillStyle = glow;
@@ -551,8 +552,27 @@ function drawBackground() {
     ctx.fillStyle = "#a94316";
     ctx.fillRect(55, 365, 85, 110);
 
+    const flameHeight = 62 + Math.sin(animationTime * 0.012) * 8;
     ctx.fillStyle = "#ff7a19";
-    ctx.fillRect(75, 395, 45, 65);
+    ctx.fillRect(75, 460 - flameHeight, 45, flameHeight);
+
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath();
+    ctx.moveTo(82, 460);
+    ctx.lineTo(97.5, 460 - flameHeight * 0.72);
+    ctx.lineTo(113, 460);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rising ambient embers
+    for (let i = 0; i < 8; i++) {
+        const emberY = 540 - ((animationTime * 0.03 + i * 70) % 440);
+        const emberX = 85 + i * 115 + Math.sin(animationTime * 0.002 + i) * 18;
+        ctx.fillStyle = "rgba(255, 166, 72, 0.45)";
+        ctx.beginPath();
+        ctx.arc(emberX, emberY, 2 + (i % 2), 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     // Furnace label
     ctx.fillStyle = "#f8b16a";
