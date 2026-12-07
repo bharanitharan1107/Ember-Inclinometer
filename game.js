@@ -110,6 +110,12 @@ function currentTarget() {
     return levels[levelIndex].target;
 }
 
+function getLoadCoordinates(index = gradedLoads) {
+    const x = 245 + (index % 5) * 95;
+    const y = 380 - (index % 2) * 20;
+    return { x, y };
+}
+
 // ==========================================
 // LEVEL INITIALIZATION
 // ==========================================
@@ -137,7 +143,8 @@ function startLevel(index) {
     activationCount = 0;
     tilt = 0;
     conveyorDirection = 1;
-    loadX = 0;
+    loadX = 245;
+    loadY = 380;
 
     status = "playing";
 
@@ -339,20 +346,21 @@ function activateMechanism() {
     }
 
     // Moving charcoal draft collision check
-    const loadPosition = 260 + (gradedLoads * 65) % 500;
+    const loadCoords = getLoadCoordinates(gradedLoads);
+    const loadCenterY = loadCoords.y - 10;
 
     const draftHit = drafts.some(draft => {
-        const dx = draft.x - loadPosition;
-        const dy = draft.y - 390;
+        const dx = draft.x - loadCoords.x;
+        const dy = draft.y - loadCenterY;
 
         return Math.sqrt(dx * dx + dy * dy) <
-            draft.radius + 20;
+            draft.radius + 22;
     });
 
     if (draftHit) {
         stability -= 20;
 
-        createSparks(loadPosition, 390, 20);
+        createSparks(loadCoords.x, loadCenterY, 20);
 
         setMessage(
             "CHARCOAL DRAFT!",
@@ -370,9 +378,11 @@ function activateMechanism() {
 
     score += 100 * level.difficulty;
 
-    loadX = loadPosition;
+    const nextLoadCoords = getLoadCoordinates(gradedLoads);
+    loadX = nextLoadCoords.x;
+    loadY = nextLoadCoords.y;
 
-    createSparks(500, 390, 15);
+    createSparks(loadCoords.x, loadCenterY, 15);
 
     // Every third activation reverses conveyors
     if (activationCount % 3 === 0) {
@@ -693,8 +703,7 @@ function drawInclinometer() {
 // ==========================================
 
 function drawLoad() {
-    const x = 245 + (gradedLoads % 5) * 95;
-    const y = 380 - (gradedLoads % 2) * 20;
+    const { x, y } = getLoadCoordinates(gradedLoads);
 
     // Load crate
     ctx.fillStyle = "#a66b39";
