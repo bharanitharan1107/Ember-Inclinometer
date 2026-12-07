@@ -199,12 +199,12 @@ function createSparks(x, y, count = 12) {
     }
 }
 
-function updateParticles() {
+function updateParticles(deltaFactor = 1) {
     particles.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.08;
-        p.life--;
+        p.x += p.vx * deltaFactor;
+        p.y += p.vy * deltaFactor;
+        p.vy += 0.08 * deltaFactor;
+        p.life -= deltaFactor;
     });
 
     particles = particles.filter(p => p.life > 0);
@@ -281,15 +281,16 @@ window.addEventListener("blur", () => {
     keyRight = false;
 });
 
-function updateKeyboard() {
+function updateKeyboard(deltaFactor = 1) {
     if (status !== "playing") return;
 
+    const step = 0.14 * deltaFactor;
     if (keyLeft) {
-        tilt = clamp(tilt - 0.12, -20, 20);
+        tilt = clamp(tilt - step, -20, 20);
     }
 
     if (keyRight) {
-        tilt = clamp(tilt + 0.12, -20, 20);
+        tilt = clamp(tilt + step, -20, 20);
     }
 }
 
@@ -446,18 +447,24 @@ function checkLose() {
 // DRAFT MOVEMENT
 // ==========================================
 
-function updateDrafts() {
+function updateDrafts(deltaFactor = 1) {
     if (status !== "playing") return;
 
     drafts.forEach(draft => {
-        draft.x += draft.speed;
+        draft.x += draft.speed * deltaFactor;
 
-        draft.y += Math.sin(
-            animationTime * 0.002 + draft.phase
-        ) * 0.6;
+        draft.y = clamp(
+            draft.y + Math.sin(animationTime * 0.002 + draft.phase) * 0.6 * deltaFactor,
+            210,
+            445
+        );
 
-        if (draft.x > 900 || draft.x < 100) {
-            draft.speed *= -1;
+        if (draft.x > 900) {
+            draft.x = 900;
+            draft.speed = -Math.abs(draft.speed);
+        } else if (draft.x < 100) {
+            draft.x = 100;
+            draft.speed = Math.abs(draft.speed);
         }
     });
 }
@@ -830,16 +837,17 @@ function render() {
 function gameLoop(timestamp) {
     const delta = lastTime
         ? Math.min(timestamp - lastTime, 40)
-        : 16;
+        : 16.6667;
+    const deltaFactor = delta / 16.6667;
 
     lastTime = timestamp;
 
     if (status === "playing") {
         animationTime += delta;
 
-        updateKeyboard();
-        updateDrafts();
-        updateParticles();
+        updateKeyboard(deltaFactor);
+        updateDrafts(deltaFactor);
+        updateParticles(deltaFactor);
     }
 
     render();
