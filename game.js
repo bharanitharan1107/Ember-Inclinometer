@@ -324,6 +324,12 @@ function createPopup(x, y, text, color = "#ffd166") {
 }
 
 function triggerShake(intensity = 6, duration = 12) {
+    const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) return;
+
     shakeIntensity = Math.max(shakeIntensity, intensity);
     shakeTime = Math.max(shakeTime, duration);
 }

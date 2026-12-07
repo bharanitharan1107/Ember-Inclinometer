@@ -142,7 +142,13 @@ button {
     font-weight: bold;
     font-size: 13px;
     cursor: pointer;
+    touch-action: manipulation;
     transition: 0.2s ease;
+}
+
+button:focus-visible {
+    outline: 2px solid #ffd166;
+    outline-offset: 2px;
 }
 
 button:hover {
@@ -274,5 +280,15 @@ footer {
 
     .game-message h2 {
         font-size: 17px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button {
+        transition: none;
+    }
+
+    button:hover {
+        transform: none;
     }
 }
