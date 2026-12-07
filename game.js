@@ -72,6 +72,8 @@ let activationCount = 0;
 let score = 0;
 
 let tilt = 0;
+let plumbAngle = 0;
+let plumbVelocity = 0;
 let status = "ready";
 
 let conveyorDirection = 1;
@@ -142,6 +144,8 @@ function startLevel(index) {
     gradedLoads = 0;
     activationCount = 0;
     tilt = 0;
+    plumbAngle = 0;
+    plumbVelocity = 0;
     conveyorDirection = 1;
     loadX = 245;
     loadY = 380;
@@ -307,6 +311,14 @@ function updateInclinometerDrift(deltaFactor = 1) {
     const conveyorPull = 0.014 * level.difficulty * conveyorDirection;
     const bellowsSway = Math.sin(animationTime * 0.0022) * 0.024 * level.difficulty;
     tilt = clamp(tilt + (conveyorPull + bellowsSway) * deltaFactor, -20, 20);
+}
+
+function updatePlumbBobs(deltaFactor = 1) {
+    // Plumb-bobs hang downward toward gravity, so target local angle is -tilt
+    const targetAngle = -tilt;
+    const springForce = (targetAngle - plumbAngle) * 0.14;
+    plumbVelocity = (plumbVelocity + springForce * deltaFactor) * Math.pow(0.84, deltaFactor);
+    plumbAngle += plumbVelocity * deltaFactor;
 }
 
 // Mouse controls: click the left or right inclinometer node
@@ -656,25 +668,32 @@ function drawInclinometer() {
     ctx.fillStyle = "#ffe0a6";
     ctx.fillRect(-135, -5, 270, 4);
 
-    // Plumb-bobs
+    // Plumb-bobs with damped pendulum swing
+    const bobSwingRad = plumbAngle * Math.PI / 180;
     [-105, 105].forEach(x => {
+        ctx.save();
+        ctx.translate(x, 8);
+        ctx.rotate(bobSwingRad);
+
         ctx.strokeStyle = "#d9c3a4";
         ctx.lineWidth = 3;
 
         ctx.beginPath();
-        ctx.moveTo(x, 8);
-        ctx.lineTo(x, 75);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 67);
         ctx.stroke();
 
         ctx.fillStyle = "#e9a04f";
         ctx.beginPath();
-        ctx.arc(x, 78, 11, 0, Math.PI * 2);
+        ctx.arc(0, 70, 11, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = "#fff0c2";
         ctx.beginPath();
-        ctx.arc(x - 3, 74, 3, 0, Math.PI * 2);
+        ctx.arc(-3, 66, 3, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.restore();
     });
 
     ctx.restore();
@@ -896,6 +915,7 @@ function gameLoop(timestamp) {
 
         updateKeyboard(deltaFactor);
         updateInclinometerDrift(deltaFactor);
+        updatePlumbBobs(deltaFactor);
         updateDrafts(deltaFactor);
         updateParticles(deltaFactor);
     }
