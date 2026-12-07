@@ -26,6 +26,7 @@ const startBtn = document.getElementById("startBtn");
 const pauseBtn = document.getElementById("pauseBtn");
 const restartBtn = document.getElementById("restartBtn");
 const muteBtn = document.getElementById("muteBtn");
+const levelButtons = document.querySelectorAll(".level-btn");
 const leftBtn = document.getElementById("leftBtn");
 const rightBtn = document.getElementById("rightBtn");
 const activateBtn = document.getElementById("activateBtn");
@@ -260,6 +261,7 @@ function startLevel(index) {
     );
 
     updateHUD();
+    updateLevelButtons();
 }
 
 // ==========================================
@@ -358,6 +360,7 @@ function changeTilt(amount) {
 
     tilt = clamp(tilt + amount, -20, 20);
     updateHUD();
+    updateLevelButtons();
 }
 
 leftBtn.addEventListener("pointerdown", () => {
@@ -613,6 +616,7 @@ function activateMechanism() {
     }
 
     updateHUD();
+    updateLevelButtons();
 }
 
 activateBtn.addEventListener("click", activateMechanism);
@@ -1271,6 +1275,24 @@ function togglePause() {
         setMessage(level.name, level.description);
     }
 }
+
+function updateLevelButtons() {
+    levelButtons.forEach(btn => {
+        const idx = Number(btn.dataset.level);
+        const isActive = idx === levelIndex;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+    });
+}
+
+levelButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.level);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= levels.length) return;
+        if (idx === 0 && status === "ready") score = 0;
+        startLevel(idx);
+    });
+});
 
 function toggleMute() {
     isMuted = !isMuted;

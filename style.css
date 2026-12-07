@@ -202,6 +202,28 @@ button:disabled {
     border: 1px solid #a36a43;
 }
 
+.level-selector {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.level-btn {
+    background: #241b16;
+    color: #d5bda5;
+    border: 1px solid #69432c;
+    padding: 9px 14px;
+    font-size: 12px;
+}
+
+.level-btn.active {
+    background: #8e4a25;
+    color: #fff2e0;
+    border-color: #ffad58;
+}
+
 .instructions {
     background: #1c1511;
     border: 1px solid #493326;
