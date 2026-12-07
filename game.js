@@ -301,6 +301,14 @@ function updateKeyboard(deltaFactor = 1) {
     }
 }
 
+function updateInclinometerDrift(deltaFactor = 1) {
+    if (status !== "playing") return;
+
+    const conveyorPull = 0.014 * level.difficulty * conveyorDirection;
+    const bellowsSway = Math.sin(animationTime * 0.0022) * 0.024 * level.difficulty;
+    tilt = clamp(tilt + (conveyorPull + bellowsSway) * deltaFactor, -20, 20);
+}
+
 // Mouse controls: click the left or right inclinometer node
 canvas.addEventListener("click", event => {
     if (status !== "playing") return;
@@ -887,6 +895,7 @@ function gameLoop(timestamp) {
         animationTime += delta;
 
         updateKeyboard(deltaFactor);
+        updateInclinometerDrift(deltaFactor);
         updateDrafts(deltaFactor);
         updateParticles(deltaFactor);
     }
