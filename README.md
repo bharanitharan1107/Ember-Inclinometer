@@ -49,21 +49,25 @@ Every third mechanism activation reverses the direction of adjacent conveyors. I
 | A / Left Arrow | Tilt left |
 | D / Right Arrow | Tilt right |
 | Space | Activate mechanism |
-| Left Button | Tilt left |
-| Right Button | Tilt right |
+| P / Escape | Pause or resume game |
+| Enter | Start game / Next level / Try again |
+| R | Restart current level |
+| Left / Right Button (click or hold) | Tilt left or right |
 | Activate Button | Activate mechanism |
-| Restart Button | Restart the game |
+| Pause / Sound / Level Buttons | Pause, toggle audio, or switch forge level |
+| Restart Button | Restart the current level |
 
 ## Features
-- Three playable levels.
-- 2D HTML5 Canvas gameplay.
-- Keyboard and mouse controls.
-- Inclinometer balancing mechanism.
-- Conveyor direction reversal system.
-- Moving charcoal hazards.
-- Stability and score tracking.
-- Win and lose conditions.
-- Instant restart option.
+- Three playable levels with a direct level-selection bar.
+- 2D HTML5 Canvas gameplay with delta-time scaled physics.
+- Safe-zone arc gauge (`±maxTilt`) and damped plumb-bob pendulum motion.
+- Hearth sway and conveyor-direction tilt drift.
+- Animated conveyor belts, rollers, furnace flames, and rising embers.
+- Floating score/damage popups and screen-shake impact feedback.
+- Synthesized Web Audio API forge sound effects with mute toggle.
+- Persistent Best Score saved in `localStorage`.
+- Keyboard, mouse, and continuous touch/pointer hold-to-tilt controls.
+- Pause/resume overlay and ARIA live accessibility support.
 
 ## Technologies Used
 - HTML5
@@ -87,7 +91,17 @@ Ember-Inclinometer/
 ├── index.html
 ├── style.css
 ├── game.js
-└── README.md
+├── README.md
+├── .gitignore
+└── tests/
+    └── game.test.js
+```
+
+## Running Tests
+Requires Node.js (v18+):
+
+```bash
+node --test tests/game.test.js
 ```
 
 ## Developer
