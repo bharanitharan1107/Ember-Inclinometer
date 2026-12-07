@@ -85,6 +85,9 @@ let keyRight = false;
 
 let drafts = [];
 let particles = [];
+let popups = [];
+let shakeTime = 0;
+let shakeIntensity = 0;
 
 let loadX = 0;
 let loadY = 0;
@@ -154,6 +157,9 @@ function startLevel(index) {
 
     createDrafts();
     particles = [];
+    popups = [];
+    shakeTime = 0;
+    shakeIntensity = 0;
 
     startBtn.textContent = "GAME IN PROGRESS";
 
@@ -210,6 +216,22 @@ function createSparks(x, y, count = 12) {
     }
 }
 
+function createPopup(x, y, text, color = "#ffd166") {
+    popups.push({
+        x,
+        y,
+        text,
+        color,
+        life: 48,
+        maxLife: 48
+    });
+}
+
+function triggerShake(intensity = 6, duration = 12) {
+    shakeIntensity = Math.max(shakeIntensity, intensity);
+    shakeTime = Math.max(shakeTime, duration);
+}
+
 function updateParticles(deltaFactor = 1) {
     particles.forEach(p => {
         p.x += p.vx * deltaFactor;
@@ -219,6 +241,18 @@ function updateParticles(deltaFactor = 1) {
     });
 
     particles = particles.filter(p => p.life > 0);
+
+    popups.forEach(popup => {
+        popup.y -= 0.7 * deltaFactor;
+        popup.life -= deltaFactor;
+    });
+
+    popups = popups.filter(popup => popup.life > 0);
+
+    if (shakeTime > 0) {
+        shakeTime = Math.max(0, shakeTime - deltaFactor);
+        if (shakeTime === 0) shakeIntensity = 0;
+    }
 }
 
 // ==========================================
@@ -351,9 +385,12 @@ function activateMechanism() {
     const safeBalance = balanceError <= level.maxTilt;
 
     if (!safeBalance) {
-        stability -= 15 + level.difficulty * 3;
+        const penalty = 15 + level.difficulty * 3;
+        stability -= penalty;
 
         createSparks(500, 350, 18);
+        createPopup(500, 290, `-${penalty}% STABILITY`, "#ff6b57");
+        triggerShake(7, 14);
 
         setMessage(
             "LOAD TIPPING!",
@@ -381,6 +418,8 @@ function activateMechanism() {
         stability -= 20;
 
         createSparks(loadCoords.x, loadCenterY, 20);
+        createPopup(loadCoords.x, loadCenterY - 25, "-20% DRAFT HIT!", "#ff6b57");
+        triggerShake(8, 16);
 
         setMessage(
             "CHARCOAL DRAFT!",
@@ -396,17 +435,21 @@ function activateMechanism() {
     gradedLoads++;
     stability = Math.min(100, stability + 3);
 
-    score += 100 * level.difficulty;
+    const gainedScore = 100 * level.difficulty;
+    score += gainedScore;
 
     const nextLoadCoords = getLoadCoordinates(gradedLoads);
     loadX = nextLoadCoords.x;
     loadY = nextLoadCoords.y;
 
     createSparks(loadCoords.x, loadCenterY, 15);
+    createPopup(loadCoords.x, loadCenterY - 25, `+${gainedScore}`, "#90e896");
 
     // Every third activation reverses conveyors
     if (activationCount % 3 === 0) {
         conveyorDirection *= -1;
+        createPopup(500, 445, "BELT REVERSED!", "#ffb15d");
+        triggerShake(4, 9);
 
         setMessage(
             "CONVEYOR REVERSAL!",
@@ -919,6 +962,13 @@ function drawParticles() {
         ctx.fill();
     });
 
+    popups.forEach(popup => {
+        ctx.globalAlpha = Math.min(1, popup.life / 18);
+        ctx.fillStyle = popup.color;
+        ctx.font = "bold 15px Arial";
+        ctx.fillText(popup.text, popup.x - 40, popup.y);
+    });
+
     ctx.globalAlpha = 1;
 }
 
@@ -929,12 +979,21 @@ function drawParticles() {
 function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    ctx.save();
+    if (shakeTime > 0) {
+        const dx = (Math.random() - 0.5) * shakeIntensity * 2;
+        const dy = (Math.random() - 0.5) * shakeIntensity * 2;
+        ctx.translate(dx, dy);
+    }
+
     drawBackground();
     drawConveyors();
     drawInclinometer();
     drawLoad();
     drawDrafts();
     drawParticles();
+
+    ctx.restore();
 
     // Current level label
     ctx.fillStyle = "#ffbf7d";
