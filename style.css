@@ -195,7 +195,8 @@ button:disabled {
 }
 
 #restartBtn,
-#pauseBtn {
+#pauseBtn,
+#muteBtn {
     background: #493326;
     color: #ffe0c0;
     border: 1px solid #a36a43;

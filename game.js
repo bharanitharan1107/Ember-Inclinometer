@@ -24,6 +24,7 @@ const draftDisplay = document.getElementById("draftDisplay");
 const startBtn = document.getElementById("startBtn");
 const pauseBtn = document.getElementById("pauseBtn");
 const restartBtn = document.getElementById("restartBtn");
+const muteBtn = document.getElementById("muteBtn");
 const leftBtn = document.getElementById("leftBtn");
 const rightBtn = document.getElementById("rightBtn");
 const activateBtn = document.getElementById("activateBtn");
@@ -96,6 +97,71 @@ let loadX = 0;
 let loadY = 0;
 
 let level = levels[levelIndex];
+let isMuted = false;
+let audioCtx = null;
+
+// ==========================================
+// AUDIO SYNTHESIZER
+// ==========================================
+
+function ensureAudioContext() {
+    if (isMuted || typeof window === "undefined") return null;
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    if (!audioCtx) {
+        audioCtx = new AudioCtor();
+    }
+    if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+}
+
+function playTone(freq, duration, type = "triangle", gainPeak = 0.08, delay = 0) {
+    try {
+        const ctxAudio = ensureAudioContext();
+        if (!ctxAudio) return;
+
+        const now = ctxAudio.currentTime + delay;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    } catch (_err) {
+        // Ignore audio errors in restricted environments
+    }
+}
+
+function playSound(effect) {
+    if (isMuted) return;
+    if (effect === "grade") {
+        playTone(440, 0.11, "triangle", 0.07, 0);
+        playTone(660, 0.14, "triangle", 0.07, 0.07);
+    } else if (effect === "reverse") {
+        playTone(320, 0.12, "sawtooth", 0.06, 0);
+        playTone(240, 0.16, "sawtooth", 0.06, 0.08);
+    } else if (effect === "hit") {
+        playTone(140, 0.22, "sawtooth", 0.09, 0);
+    } else if (effect === "win") {
+        playTone(523.25, 0.12, "triangle", 0.08, 0);
+        playTone(659.25, 0.12, "triangle", 0.08, 0.1);
+        playTone(783.99, 0.24, "triangle", 0.09, 0.2);
+    } else if (effect === "lose") {
+        playTone(220, 0.18, "sawtooth", 0.08, 0);
+        playTone(146.83, 0.3, "sawtooth", 0.08, 0.15);
+    }
+}
 
 // ==========================================
 // UTILITIES
@@ -438,6 +504,7 @@ function activateMechanism() {
         createSparks(500, 350, 18);
         createPopup(500, 290, `-${penalty}% STABILITY`, "#ff6b57");
         triggerShake(7, 14);
+        playSound("hit");
 
         setMessage(
             "LOAD TIPPING!",
@@ -467,6 +534,7 @@ function activateMechanism() {
         createSparks(loadCoords.x, loadCenterY, 20);
         createPopup(loadCoords.x, loadCenterY - 25, "-20% DRAFT HIT!", "#ff6b57");
         triggerShake(8, 16);
+        playSound("hit");
 
         setMessage(
             "CHARCOAL DRAFT!",
@@ -497,12 +565,14 @@ function activateMechanism() {
         conveyorDirection *= -1;
         createPopup(500, 445, "BELT REVERSED!", "#ffb15d");
         triggerShake(4, 9);
+        playSound("reverse");
 
         setMessage(
             "CONVEYOR REVERSAL!",
             "Every third activation reverses the adjacent conveyor directions!"
         );
     } else {
+        playSound("grade");
         setMessage(
             "LOAD GRADED!",
             "Excellent balance! The load passed the switchback safely."
@@ -527,6 +597,7 @@ activateBtn.addEventListener("click", activateMechanism);
 
 function completeLevel() {
     status = "won";
+    playSound("win");
 
     if (levelIndex < levels.length - 1) {
         setMessage(
@@ -559,6 +630,7 @@ function checkLose() {
     if (stability <= 0) {
         stability = 0;
         status = "lost";
+        playSound("lose");
 
         setMessage(
             "MISSION FAILED!",
@@ -1173,6 +1245,14 @@ function togglePause() {
         setMessage(level.name, level.description);
     }
 }
+
+function toggleMute() {
+    isMuted = !isMuted;
+    muteBtn.textContent = isMuted ? "SOUND: OFF" : "SOUND: ON";
+    muteBtn.setAttribute("aria-pressed", String(isMuted));
+}
+
+muteBtn.addEventListener("click", toggleMute);
 
 pauseBtn.addEventListener("click", togglePause);
 
