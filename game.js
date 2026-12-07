@@ -570,27 +570,51 @@ function drawConveyors() {
         { x: 560, y: 445, w: 280 }
     ];
 
+    const beltPhase = ((animationTime * 0.04 * conveyorDirection) % 35 + 35) % 35;
+    const rollerAngle = animationTime * 0.004 * conveyorDirection;
+
     belts.forEach(belt => {
         ctx.fillStyle = "#40352d";
         ctx.fillRect(belt.x, belt.y, belt.w, 24);
 
-        ctx.fillStyle = "#b26b36";
+        ctx.fillStyle = conveyorDirection === 1 ? "#b26b36" : "#d96b38";
         ctx.fillRect(belt.x, belt.y + 3, belt.w, 4);
 
-        ctx.fillStyle = "#211a15";
-
-        for (let x = belt.x + 10; x < belt.x + belt.w; x += 35) {
-            ctx.beginPath();
-            ctx.arc(x, belt.y + 12, 7, 0, Math.PI * 2);
-            ctx.fill();
+        // Animated belt treads
+        ctx.fillStyle = "#6c482c";
+        for (let x = belt.x + beltPhase; x < belt.x + belt.w - 6; x += 35) {
+            ctx.fillRect(x, belt.y + 3, 10, 4);
         }
 
-        ctx.fillStyle = "#ffc078";
-        ctx.font = "bold 17px Arial";
+        // Rollers with rotating spokes
+        for (let x = belt.x + 14; x < belt.x + belt.w - 6; x += 35) {
+            ctx.fillStyle = "#211a15";
+            ctx.beginPath();
+            ctx.arc(x, belt.y + 14, 7, 0, Math.PI * 2);
+            ctx.fill();
 
+            ctx.strokeStyle = "#8a6242";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(
+                x + Math.cos(rollerAngle) * 5,
+                belt.y + 14 + Math.sin(rollerAngle) * 5
+            );
+            ctx.lineTo(
+                x - Math.cos(rollerAngle) * 5,
+                belt.y + 14 - Math.sin(rollerAngle) * 5
+            );
+            ctx.stroke();
+        }
+
+        // Directional chevron sequence
+        ctx.fillStyle = conveyorDirection === 1 ? "#ffc078" : "#ff8d5c";
+        ctx.font = "bold 14px Arial";
         const arrow = conveyorDirection === 1 ? "▶" : "◀";
-
-        ctx.fillText(arrow, belt.x + 120, belt.y + 19);
+        for (let i = 0; i < 3; i++) {
+            const arrowX = belt.x + 85 + i * 48;
+            ctx.fillText(arrow, arrowX, belt.y + 19);
+        }
     });
 
     // Switchback ramp
