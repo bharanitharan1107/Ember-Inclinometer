@@ -48,7 +48,7 @@ body {
 
 .hud {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 10px;
     margin-bottom: 15px;
 }
@@ -236,10 +236,6 @@ footer {
 
     .hud {
         grid-template-columns: repeat(2, 1fr);
-    }
-
-    .hud-item:last-child {
-        grid-column: span 2;
     }
 
     .control-buttons {

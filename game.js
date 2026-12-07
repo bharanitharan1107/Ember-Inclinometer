@@ -15,6 +15,7 @@ const stabilityDisplay = document.getElementById("stabilityDisplay");
 const loadDisplay = document.getElementById("loadDisplay");
 const activationDisplay = document.getElementById("activationDisplay");
 const scoreDisplay = document.getElementById("scoreDisplay");
+const bestScoreDisplay = document.getElementById("bestScoreDisplay");
 
 const gameTitle = document.getElementById("gameTitle");
 const message = document.getElementById("message");
@@ -97,6 +98,7 @@ let loadX = 0;
 let loadY = 0;
 
 let level = levels[levelIndex];
+let bestScore = loadBestScore();
 let isMuted = false;
 let audioCtx = null;
 
@@ -184,6 +186,23 @@ function currentTarget() {
     return levels[levelIndex].target;
 }
 
+function loadBestScore() {
+    try {
+        const stored = Number(window.localStorage.getItem("ember_inclinometer_best"));
+        return Number.isFinite(stored) && stored > 0 ? stored : 0;
+    } catch (_err) {
+        return 0;
+    }
+}
+
+function saveBestScore(value) {
+    try {
+        window.localStorage.setItem("ember_inclinometer_best", String(value));
+    } catch (_err) {
+        // Ignore storage errors in restricted environments
+    }
+}
+
 function getLoadCoordinates(index = gradedLoads) {
     const x = 245 + (index % 5) * 95;
     const y = 380 - (index % 2) * 20;
@@ -259,6 +278,9 @@ function updateHUD() {
     activationDisplay.textContent = activationCount;
 
     scoreDisplay.textContent = score;
+    if (bestScoreDisplay) {
+        bestScoreDisplay.textContent = bestScore;
+    }
 
     conveyorDisplay.textContent =
         conveyorDirection === 1
@@ -552,6 +574,10 @@ function activateMechanism() {
 
     const gainedScore = 100 * level.difficulty;
     score += gainedScore;
+    if (score > bestScore) {
+        bestScore = score;
+        saveBestScore(bestScore);
+    }
 
     const nextLoadCoords = getLoadCoordinates(gradedLoads);
     loadX = nextLoadCoords.x;
